@@ -346,7 +346,9 @@ def _drawdown(
     # Keeping that initial high-water mark also preserves the drawdown sign
     # after a sub -100% return sends compounded wealth through zero.
     peak = equity.cummax().clip(lower=1.0)
-    dd = (equity - peak) / peak
+    # Match drawdown_distribution_analysis so rounding cannot break a
+    # depth tie differently in the summary and the episode list.
+    dd = equity / peak - 1.0
     trough_idx = dd.idxmin()
     pre_trough = equity.loc[:trough_idx]
     if float(pre_trough.max()) < 1.0:

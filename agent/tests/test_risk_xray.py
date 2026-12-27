@@ -131,6 +131,23 @@ def test_drawdown_uses_initial_wealth_before_first_return():
     assert result["max_drawdown_start"] == str(dates[0])
 
 
+@pytest.mark.parametrize(
+    ("last_close", "trough_row"),
+    [(64.0, 2), (64.0 - 1e-10, 4)],
+    ids=["repeated-low", "lower-low"],
+)
+def test_drawdown_trough_matches_first_deepest_bar(
+    last_close: float, trough_row: int
+) -> None:
+    closes = _closes({"AAA": [128.0, 192.0, 64.0, 96.0, last_close]})
+    drawdown = compute_risk_xray(closes, {"AAA": 1.0}, min_history=2)["drawdown"]
+    episode = drawdown["episodes"]["items"][0]
+
+    expected = str(closes.index[trough_row])
+    assert drawdown["max_drawdown_trough"] == episode["trough"] == expected
+    assert drawdown["max_drawdown"] == episode["depth"]
+
+
 def test_drawdown_remains_negative_after_wealth_crosses_zero():
     dates = pd.date_range("2026-01-02", periods=3, freq="D")
 
